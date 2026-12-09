@@ -1,51 +1,36 @@
 
 const express = require('express')
+const morgan = require('morgan')
+const path = require('path')
+
 const app = express()
 
 app.use(express.json())
+app.use(morgan('tiny'))
 
 let persons = [
-  {
-    id: '1',
-    name: 'Arto Hellas',
-    number: '040-123456'
-  },
-  {
-    id: '2',
-    name: 'Ada Lovelace',
-    number: '39-44-5323523'
-  },
-  {
-    id: '3',
-    name: 'Dan Abramov',
-    number: '12-43-234345'
-  },
-  {
-    id: '4',
-    name: 'Mary Poppendieck',
-    number: '39-23-6423122'
-  }
+  { id: '1', name: 'Arto Hellas', number: '040-123456' },
+  { id: '2', name: 'Ada Lovelace', number: '39-44-5323523' },
+  { id: '3', name: 'Dan Abramov', number: '12-43-234345' },
+  { id: '4', name: 'Mary Poppendieck', number: '39-23-6423122' }
 ]
 
-// Exercise 3.1: Get all phonebook entries
+// Exercise 3.1
 app.get('/api/persons', (request, response) => {
   response.json(persons)
 })
 
-// Exercise 3.2: Phonebook information
+// Exercise 3.2
 app.get('/info', (request, response) => {
-  const date = new Date()
-
   response.send(`
     <p>Phonebook has info for ${persons.length} people</p>
-    <p>${date}</p>
+    <p>${new Date()}</p>
   `)
 })
 
-// Exercise 3.3: Get a single phonebook entry
+// Exercise 3.3
 app.get('/api/persons/:id', (request, response) => {
-  const id = request.params.id
-  const person = persons.find(person => person.id === id)
+  const person = persons.find(person => person.id === request.params.id)
 
   if (person) {
     response.json(person)
@@ -54,20 +39,19 @@ app.get('/api/persons/:id', (request, response) => {
   }
 })
 
-// Exercise 3.4: Delete a phonebook entry
+// Exercise 3.4
 app.delete('/api/persons/:id', (request, response) => {
-  const id = request.params.id
-  const person = persons.find(person => person.id === id)
+  const person = persons.find(person => person.id === request.params.id)
 
   if (person) {
-    persons = persons.filter(person => person.id !== id)
+    persons = persons.filter(person => person.id !== request.params.id)
     response.status(204).end()
   } else {
     response.status(404).end()
   }
 })
 
-// Exercise 3.5 and 3.6: Add a new entry with validation
+// Exercise 3.5 and 3.6
 app.post('/api/persons', (request, response) => {
   const body = request.body
 
@@ -94,11 +78,15 @@ app.post('/api/persons', (request, response) => {
   }
 
   persons.push(person)
-
   response.status(201).json(person)
 })
 
-const PORT = 3001
+// Exercise 3.11: Serve frontend production build
+app.use(express.static('dist'))
+
+
+
+const PORT = process.env.PORT || 3001
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`)
