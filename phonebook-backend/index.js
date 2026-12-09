@@ -2,6 +2,7 @@
 const express = require('express')
 const mongoose = require('mongoose')
 const cors = require('cors')
+const path = require('path')
 
 const config = require('./utils/config')
 const Person = require('./models/person')
@@ -60,7 +61,7 @@ app.post('/api/persons', async (request, response, next) => {
   }
 })
 
-// PUT: Update an existing person's number
+// PUT: Update an existing person
 app.put('/api/persons/:id', async (request, response, next) => {
   try {
     const body = request.body
@@ -119,9 +120,12 @@ app.get('/info', async (request, response, next) => {
   }
 })
 
+// Serve frontend production build
+app.use(express.static(path.join(__dirname, 'dist')))
+
 // Unknown endpoint middleware
 const unknownEndpoint = (request, response) => {
-  response.status(404).send({
+  response.status(404).json({
     error: 'unknown endpoint'
   })
 }
@@ -133,7 +137,7 @@ const errorHandler = (error, request, response, next) => {
   console.error(error.message)
 
   if (error.name === 'CastError') {
-    return response.status(400).send({
+    return response.status(400).json({
       error: 'malformatted id'
     })
   }
