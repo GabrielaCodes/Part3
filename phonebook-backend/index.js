@@ -1,93 +1,80 @@
-
 const express = require('express')
-const morgan = require('morgan')
-const path = require('path')
+const mongoose = require('mongoose')
+const cors = require('cors')
+
+const config = require('./utils/config')
+const Person = require('./models/person')
 
 const app = express()
 
+app.use(cors())
 app.use(express.json())
-app.use(morgan('tiny'))
 
-let persons = [
-  { id: '1', name: 'Arto Hellas', number: '040-123456' },
-  { id: '2', name: 'Ada Lovelace', number: '39-44-5323523' },
-  { id: '3', name: 'Dan Abramov', number: '12-43-234345' },
-  { id: '4', name: 'Mary Poppendieck', number: '39-23-6423122' }
-]
-
-// Exercise 3.1
-app.get('/api/persons', (request, response) => {
+// GET: Fetch all persons from MongoDB
+app.get('/api/persons', async (request, response) => {
+  const persons = await Person.find({})
   response.json(persons)
 })
 
-// Exercise 3.2
-app.get('/info', (request, response) => {
+// POST: Save a new person to MongoDB
+app.post('/api/persons', async (request, response) => {
+  const body = request.body
+
+  if (!body.name || !body.number) {
+    return response.status(400).json({
+      error: 'name or number missing'
+    })
+  }
+
+  const person = new Person({
+    name: body.name,
+    number: body.number
+  })
+
+  const savedPerson = await person.save()
+
+  response.status(201).json(savedPerson)
+})
+
+// Info route
+app.get('/info', async (request, response) => {
+  const persons = await Person.find({})
+
   response.send(`
     <p>Phonebook has info for ${persons.length} people</p>
     <p>${new Date()}</p>
   `)
 })
 
-// Exercise 3.3
-app.get('/api/persons/:id', (request, response) => {
-  const person = persons.find(person => person.id === request.params.id)
+// Unknown endpoint
+const unknownEndpoint = (request, response) => {
+  response.status(404).send({ error: 'unknown endpoint' })
+}
 
-  if (person) {
-    response.json(person)
-  } else {
-    response.status(404).end()
+app.use(unknownEndpoint)
+
+// Error handler
+const errorHandler = (error, request, response, next) => {
+  console.error(error.message)
+
+  if (error.name === 'ValidationError') {
+    return response.status(400).json({ error: error.message })
   }
-})
 
-// Exercise 3.4
-app.delete('/api/persons/:id', (request, response) => {
-  const person = persons.find(person => person.id === request.params.id)
+  next(error)
+}
 
-  if (person) {
-    persons = persons.filter(person => person.id !== request.params.id)
-    response.status(204).end()
-  } else {
-    response.status(404).end()
-  }
-})
+app.use(errorHandler)
 
-// Exercise 3.5 and 3.6
-app.post('/api/persons', (request, response) => {
-  const body = request.body
+// Connect to MongoDB and start server
+mongoose.connect(config.MONGODB_URI)
+  .then(() => {
+    console.log('Connected to MongoDB')
 
-  if (!body.name || !body.number) {
-    return response.status(400).json({
-      error: 'name or number is missing'
+    app.listen(config.PORT, () => {
+      console.log(`Server running on port ${config.PORT}`)
     })
-  }
-
-  const existingPerson = persons.find(
-    person => person.name === body.name
-  )
-
-  if (existingPerson) {
-    return response.status(400).json({
-      error: 'name must be unique'
-    })
-  }
-
-  const person = {
-    id: String(Math.floor(Math.random() * 100000000)),
-    name: body.name,
-    number: body.number
-  }
-
-  persons.push(person)
-  response.status(201).json(person)
-})
-
-// Exercise 3.11: Serve frontend production build
-app.use(express.static('dist'))
-
-
-
-const PORT = process.env.PORT || 3001
-
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`)
-})
+  })
+  .catch(error => {
+    console.error('Error connecting to MongoDB:', error.message)
+  })
