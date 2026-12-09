@@ -5,8 +5,7 @@ Full Stack Open Exercises 3.1–3.11.
 
 ## Live Application
 
-https://YOUR-RENDER-APP.onrender.com
-
+https://phonebook-backend-2z0z.onrender.com/
 ## Run locally
 
 npm install
